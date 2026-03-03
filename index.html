@@ -1,0 +1,2197 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+  <title>Shape Lab system - نظام إدارة متكامل</title>
+  <style>
+    /* ===========================
+       المتغيرات الأساسية
+       =========================== */
+    :root {
+      --bg-primary: #ffffff;
+      --bg-secondary: #f8fafc;
+      --bg-card: #ffffff;
+      --text-primary: #0f172a;
+      --text-secondary: #334155;
+      --text-muted: #64748b;
+      --accent-orange: #f97316;
+      --accent-green: #10b981;
+      --accent-gradient: linear-gradient(135deg, #f97316, #10b981);
+      --accent-glow: rgba(16, 185, 129, 0.25);
+      --border-color: #e2e8f0;
+      --shadow-sm: 0 1px 3px rgba(0,0,0,0.05);
+      --shadow-md: 0 4px 12px rgba(0,0,0,0.05);
+      --shadow-lg: 0 20px 25px -5px rgba(0,0,0,0.05);
+      --shadow-xl: 0 25px 50px -12px rgba(0,0,0,0.15);
+      --shadow-accent: 0 10px 30px -10px var(--accent-orange);
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-xl: 24px;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --info: #3b82f6;
+      font-family: 'Tajawal', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      font-family: 'Tajawal', sans-serif;
+      direction: rtl;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ===========================
+       Canvas للخلفية ثلاثية الأبعاد
+       =========================== */
+    #canvas-container {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* ===========================
+       الحاوية الرئيسية
+       =========================== */
+    .app-container {
+      position: relative;
+      max-width: 1600px;
+      margin: 0 auto;
+      padding: 20px;
+      z-index: 1;
+    }
+
+    /* ===========================
+       شريط التنقل المتطور
+       =========================== */
+    .navbar {
+      background: rgba(255, 255, 255, 0.8);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: 100px;
+      padding: 12px 24px;
+      box-shadow: var(--shadow-lg);
+      border: 1px solid rgba(255, 255, 255, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+      position: sticky;
+      top: 20px;
+      z-index: 100;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .nav-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo-3d {
+      width: 48px;
+      height: 48px;
+      border-radius: var(--radius-md);
+      background: var(--accent-gradient);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-weight: 900;
+      font-size: 20px;
+      box-shadow: var(--shadow-accent);
+      transform-style: preserve-3d;
+      animation: float 4s ease-in-out infinite;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0) rotateY(0deg); }
+      50% { transform: translateY(-5px) rotateY(10deg); }
+    }
+
+    .brand-text {
+      font-weight: 800;
+      font-size: 20px;
+      background: var(--accent-gradient);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .nav-menu {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(241, 245, 249, 0.5);
+      padding: 4px;
+      border-radius: 100px;
+      flex-wrap: wrap;
+      flex: 1;
+      justify-content: center;
+    }
+
+    .nav-menu-item {
+      padding: 8px 20px;
+      border-radius: 100px;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.3s;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .nav-menu-item:hover {
+      background: rgba(255, 255, 255, 0.8);
+      color: var(--accent-orange);
+    }
+
+    .nav-menu-item.active {
+      background: white;
+      color: var(--accent-orange);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .more-services-btn {
+      padding: 8px 16px;
+      border-radius: 100px;
+      background: var(--accent-gradient);
+      color: white;
+      border: none;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      position: relative;
+      flex-wrap: wrap;
+    }
+
+    .nav-action-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: none;
+      background: white;
+      color: var(--text-primary);
+      font-size: 18px;
+      cursor: pointer;
+      transition: all 0.3s;
+      box-shadow: var(--shadow-sm);
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .nav-action-btn:hover {
+      transform: scale(1.1);
+      background: var(--accent-gradient);
+      color: white;
+    }
+
+    .badge {
+      position: absolute;
+      top: -5px;
+      right: -5px;
+      background: var(--danger);
+      color: white;
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 20px;
+      font-weight: 700;
+    }
+
+    .user-menu {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: white;
+      padding: 6px 16px 6px 6px;
+      border-radius: 100px;
+      box-shadow: var(--shadow-sm);
+      cursor: pointer;
+      position: relative;
+    }
+
+    .user-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--accent-gradient);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-weight: 700;
+    }
+
+    .user-info {
+      text-align: right;
+    }
+
+    .user-name {
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .user-role {
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    .user-dropdown {
+      position: absolute;
+      top: 60px;
+      left: 0;
+      width: 250px;
+      background: white;
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-xl);
+      border: 1px solid var(--border-color);
+      padding: 8px;
+      display: none;
+      z-index: 1000;
+    }
+
+    .user-dropdown.show {
+      display: block;
+    }
+
+    .dropdown-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition: all 0.3s;
+      color: var(--text-secondary);
+    }
+
+    .dropdown-item:hover {
+      background: linear-gradient(135deg, rgba(249,115,22,0.05), rgba(16,185,129,0.05));
+      color: var(--accent-orange);
+    }
+
+    .dropdown-item i {
+      width: 20px;
+      color: var(--accent-orange);
+    }
+
+    .dropdown-divider {
+      height: 1px;
+      background: var(--border-color);
+      margin: 8px 0;
+    }
+
+    .services-sidebar {
+      position: fixed;
+      top: 0;
+      right: -400px;
+      width: 380px;
+      max-width: 90%;
+      height: 100vh;
+      background: white;
+      box-shadow: var(--shadow-xl);
+      z-index: 1000;
+      transition: right 0.3s ease;
+      padding: 24px;
+      overflow-y: auto;
+    }
+
+    .services-sidebar.open {
+      right: 0;
+    }
+
+    .services-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 2px solid var(--border-color);
+    }
+
+    .services-title {
+      font-size: 20px;
+      font-weight: 800;
+      background: var(--accent-gradient);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .close-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: var(--bg-secondary);
+      border: none;
+      cursor: pointer;
+      font-size: 18px;
+    }
+
+    .services-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+
+    .service-card {
+      background: var(--bg-secondary);
+      border-radius: var(--radius-lg);
+      padding: 20px 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s;
+      border: 1px solid transparent;
+    }
+
+    .service-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--accent-orange);
+      background: white;
+      box-shadow: var(--shadow-md);
+    }
+
+    .service-icon {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: var(--accent-gradient);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 12px;
+      color: white;
+      font-size: 24px;
+    }
+
+    .service-name {
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .service-desc {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(5px);
+      z-index: 2000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-overlay.show {
+      display: flex;
+    }
+
+    .modal-container {
+      width: 100%;
+      max-width: 600px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: white;
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow-xl);
+      animation: modalAppear 0.3s ease;
+    }
+
+    @keyframes modalAppear {
+      from {
+        opacity: 0;
+        transform: translateY(50px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .modal-header {
+      padding: 24px;
+      border-bottom: 2px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-title {
+      font-size: 20px;
+      font-weight: 800;
+      background: var(--accent-gradient);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .modal-close {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: var(--bg-secondary);
+      border: none;
+      cursor: pointer;
+      font-size: 18px;
+    }
+
+    .modal-body {
+      padding: 24px;
+    }
+
+    .modal-footer {
+      padding: 24px;
+      border-top: 2px solid var(--border-color);
+      display: flex;
+      gap: 12px;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+    }
+
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    .form-label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .form-input {
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: var(--radius-md);
+      border: 2px solid var(--border-color);
+      font-size: 14px;
+      transition: all 0.3s;
+    }
+
+    .form-input:focus {
+      outline: none;
+      border-color: var(--accent-orange);
+      box-shadow: 0 0 0 4px rgba(249,115,22,0.1);
+    }
+
+    .form-select {
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: var(--radius-md);
+      border: 2px solid var(--border-color);
+      font-size: 14px;
+      background: white;
+    }
+
+    .btn-primary {
+      background: var(--accent-gradient);
+      color: white;
+      border: none;
+      padding: 12px 24px;
+      border-radius: 50px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.3s;
+      font-size: 14px;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-accent);
+    }
+
+    .btn-secondary {
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      border: 1px solid var(--border-color);
+      padding: 12px 24px;
+      border-radius: 50px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+      font-size: 14px;
+    }
+
+    .btn-secondary:hover {
+      background: var(--border-color);
+    }
+
+    .login-screen {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      padding: 16px;
+    }
+
+    .login-card-3d {
+      width: 100%;
+      max-width: 480px;
+      padding: 48px 32px;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(12px);
+      border-radius: var(--radius-xl);
+      box-shadow: 0 30px 60px rgba(0, 0, 0, 0.3);
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      transform-style: preserve-3d;
+      animation: cardAppear 1s cubic-bezier(0.23, 1, 0.32, 1);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .login-card-3d::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      right: -50%;
+      width: 200%;
+      height: 200%;
+      background: radial-gradient(circle, rgba(249, 115, 22, 0.1) 0%, rgba(16, 185, 129, 0.1) 50%, transparent 70%);
+      animation: rotate 20s linear infinite;
+    }
+
+    @keyframes rotate {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes cardAppear {
+      0% {
+        opacity: 0;
+        transform: translateY(100px) rotateX(-20deg) scale(0.8);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) rotateX(0) scale(1);
+      }
+    }
+
+    .login-logo-3d {
+      width: 100px;
+      height: 100px;
+      border-radius: 30px;
+      background: var(--accent-gradient);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 40px;
+      font-weight: 900;
+      margin: 0 auto 24px;
+      box-shadow: 0 20px 40px rgba(249,115,22,0.3);
+      transform: rotateY(20deg) rotateX(10deg);
+      animation: logoFloat 5s ease-in-out infinite;
+      position: relative;
+      z-index: 1;
+    }
+
+    @keyframes logoFloat {
+      0%, 100% { transform: rotateY(20deg) rotateX(10deg) translateY(0); }
+      50% { transform: rotateY(20deg) rotateX(10deg) translateY(-10px); }
+    }
+
+    .login-title {
+      font-size: clamp(24px, 5vw, 32px);
+      font-weight: 900;
+      text-align: center;
+      margin-bottom: 8px;
+      background: var(--accent-gradient);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      position: relative;
+      z-index: 1;
+    }
+
+    .login-subtitle {
+      text-align: center;
+      color: var(--text-muted);
+      margin-bottom: 32px;
+      font-size: 14px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .input-group {
+      margin-bottom: 20px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .input-icon {
+      position: absolute;
+      right: 16px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      z-index: 2;
+    }
+
+    .login-input {
+      width: 100%;
+      padding: 16px 50px 16px 20px;
+      border-radius: 50px;
+      border: 2px solid transparent;
+      background: white;
+      font-size: 16px;
+      transition: all 0.3s;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+    }
+
+    .login-input:focus {
+      outline: none;
+      border-color: var(--accent-orange);
+      box-shadow: 0 0 0 4px rgba(249, 115, 22, 0.15);
+    }
+
+    .login-btn {
+      width: 100%;
+      padding: 16px;
+      border-radius: 50px;
+      border: none;
+      background: var(--accent-gradient);
+      color: white;
+      font-weight: 700;
+      font-size: 16px;
+      cursor: pointer;
+      transition: all 0.3s;
+      box-shadow: 0 10px 20px rgba(249,115,22,0.3);
+      margin-top: 20px;
+      position: relative;
+      overflow: hidden;
+      z-index: 1;
+    }
+
+    .login-btn::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 0;
+      height: 0;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.3);
+      transform: translate(-50%, -50%);
+      transition: width 0.6s, height 0.6s;
+      z-index: -1;
+    }
+
+    .login-btn:hover::before {
+      width: 300px;
+      height: 300px;
+    }
+
+    .login-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 15px 30px rgba(249,115,22,0.4);
+    }
+
+    .login-footer {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 24px;
+      font-size: 14px;
+      position: relative;
+      z-index: 1;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .login-footer a {
+      color: var(--accent-orange);
+      text-decoration: none;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+
+    .login-footer a:hover {
+      text-decoration: underline;
+    }
+
+    .notifications-panel {
+      position: fixed;
+      top: 80px;
+      left: 20px;
+      width: 380px;
+      max-width: 90%;
+      background: white;
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-xl);
+      border: 1px solid var(--border-color);
+      z-index: 1000;
+      display: none;
+    }
+
+    .notifications-panel.show {
+      display: block;
+    }
+
+    .notifications-header {
+      padding: 20px;
+      border-bottom: 2px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .notifications-title {
+      font-weight: 700;
+      font-size: 16px;
+    }
+
+    .notification-item {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+
+    .notification-item:hover {
+      background: linear-gradient(135deg, rgba(249,115,22,0.05), rgba(16,185,129,0.05));
+    }
+
+    .notification-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, rgba(249,115,22,0.1), rgba(16,185,129,0.1));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent-orange);
+    }
+
+    .notification-content {
+      flex: 1;
+    }
+
+    .notification-text {
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .notification-time {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 20px;
+      margin-bottom: 32px;
+    }
+
+    .stat-card {
+      background: white;
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      box-shadow: var(--shadow-md);
+      border: 1px solid var(--border-color);
+    }
+
+    .stat-value {
+      font-size: clamp(24px, 4vw, 36px);
+      font-weight: 900;
+      background: var(--accent-gradient);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 4px;
+    }
+
+    .stat-label {
+      color: var(--text-muted);
+    }
+
+    .table-container {
+      background: white;
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow-md);
+      border: 1px solid var(--border-color);
+      margin-bottom: 24px;
+      overflow-x: auto;
+    }
+
+    .table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 600px;
+    }
+
+    .table th {
+      text-align: right;
+      padding: 16px;
+      color: var(--text-muted);
+      font-weight: 600;
+      border-bottom: 2px solid var(--border-color);
+    }
+
+    .table td {
+      padding: 16px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .table tr:hover {
+      background: linear-gradient(135deg, rgba(249,115,22,0.02), rgba(16,185,129,0.02));
+    }
+
+    .products-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 20px;
+      margin-top: 24px;
+    }
+
+    .product-card {
+      background: white;
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-md);
+      border: 1px solid var(--border-color);
+      transition: all 0.3s;
+    }
+
+    .product-card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-lg);
+    }
+
+    .product-header {
+      padding: 16px;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .product-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(249,115,22,0.1), rgba(16,185,129,0.1));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+    }
+
+    .product-body {
+      padding: 16px;
+    }
+
+    .product-row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .main-content {
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(12px);
+      border-radius: var(--radius-xl);
+      padding: 24px;
+      box-shadow: var(--shadow-lg);
+      border: 1px solid rgba(255, 255, 255, 0.5);
+      min-height: calc(100vh - 140px);
+      overflow-x: hidden;
+    }
+
+    @media (max-width: 1024px) {
+      .navbar {
+        border-radius: var(--radius-lg);
+      }
+      
+      .nav-menu {
+        order: 3;
+        width: 100%;
+        overflow-x: auto;
+        justify-content: flex-start;
+        padding: 8px;
+      }
+      
+      .nav-menu-item {
+        padding: 6px 12px;
+        font-size: 13px;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .app-container {
+        padding: 12px;
+      }
+
+      .navbar {
+        padding: 12px;
+      }
+
+      .brand-text {
+        display: none;
+      }
+
+      .user-info {
+        display: none;
+      }
+
+      .user-menu {
+        padding: 6px;
+      }
+
+      .user-avatar {
+        margin: 0;
+      }
+
+      .nav-actions {
+        gap: 8px;
+      }
+
+      .nav-action-btn {
+        width: 40px;
+        height: 40px;
+        font-size: 16px;
+      }
+
+      .more-services-btn span {
+        display: none;
+      }
+
+      .more-services-btn {
+        padding: 8px;
+      }
+
+      .stats-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .products-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .main-content {
+        padding: 16px;
+      }
+
+      .modal-footer {
+        flex-direction: column;
+      }
+
+      .modal-footer button {
+        width: 100%;
+      }
+
+      .login-card-3d {
+        padding: 32px 20px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .services-sidebar {
+        width: 100%;
+        right: -100%;
+      }
+
+      .services-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .notifications-panel {
+        left: 50%;
+        transform: translateX(-50%);
+        width: 95%;
+      }
+    }
+  </style>
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Tajawal Font -->
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;900&display=swap" rel="stylesheet">
+</head>
+<body>
+  <!-- Canvas للخلفية ثلاثية الأبعاد -->
+  <div id="canvas-container"></div>
+
+  <!-- شاشة تسجيل الدخول -->
+  <div class="login-screen" id="login-screen">
+    <div class="login-card-3d">
+      <div class="login-logo-3d" id="login-logo">SL</div>
+      <h1 class="login-title">Shape Lab system</h1>
+      <p class="login-subtitle">نظام إدارة متكامل - الأفضل في ليبيا</p>
+
+      <div class="input-group">
+        <span class="input-icon"><i class="fas fa-envelope"></i></span>
+        <input type="email" class="login-input" placeholder="البريد الإلكتروني" id="login-email" value="admin@shapelab.com">
+      </div>
+
+      <div class="input-group">
+        <span class="input-icon"><i class="fas fa-lock"></i></span>
+        <input type="password" class="login-input" placeholder="كلمة المرور" id="login-password" value="password">
+      </div>
+
+      <button class="login-btn" id="login-btn">تسجيل الدخول</button>
+
+      <div class="login-footer">
+        <a href="#" id="demo-btn"><i class="fas fa-rocket"></i> دخول سريع للتجربة</a>
+        <a href="#" id="forgot-password"><i class="fas fa-question-circle"></i> نسيت كلمة المرور؟</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- التطبيق الرئيسي -->
+  <div class="app-container" id="app-main" style="display: none;">
+    <!-- شريط التنقل -->
+    <nav class="navbar">
+      <div class="nav-brand">
+        <div class="logo-3d" id="nav-logo">SL</div>
+        <span class="brand-text">Shape Lab system</span>
+      </div>
+
+      <div class="nav-menu" id="nav-menu"></div>
+
+      <button class="more-services-btn" id="moreServicesBtn">
+        <i class="fas fa-plus-circle"></i> <span>خدمات إضافية</span>
+        <i class="fas fa-chevron-down"></i>
+      </button>
+
+      <div class="nav-actions">
+        <button class="nav-action-btn" id="notificationsBtn">
+          <i class="fas fa-bell"></i>
+          <span class="badge">5</span>
+        </button>
+        <button class="nav-action-btn" id="messagesBtn">
+          <i class="fas fa-envelope"></i>
+          <span class="badge">3</span>
+        </button>
+        
+        <div class="user-menu" id="user-menu">
+          <div class="user-avatar">ZJ</div>
+          <div class="user-info">
+            <div class="user-name">زياد جبران</div>
+            <div class="user-role">مدير النظام</div>
+          </div>
+          <i class="fas fa-chevron-down" style="font-size: 12px; color: var(--text-muted);"></i>
+        </div>
+
+        <div class="user-dropdown" id="user-dropdown">
+          <div class="dropdown-item" onclick="showModal('profile')">
+            <i class="fas fa-user-circle"></i>
+            <span>الملف الشخصي</span>
+          </div>
+          <div class="dropdown-item" onclick="showModal('settings')">
+            <i class="fas fa-cog"></i>
+            <span>الإعدادات</span>
+          </div>
+          <div class="dropdown-item" onclick="showModal('branch')">
+            <i class="fas fa-store"></i>
+            <span>تغيير الفرع</span>
+          </div>
+          <div class="dropdown-divider"></div>
+          <div class="dropdown-item" onclick="showModal('help')">
+            <i class="fas fa-question-circle"></i>
+            <span>مساعدة</span>
+          </div>
+          <div class="dropdown-item" onclick="logout()">
+            <i class="fas fa-sign-out-alt"></i>
+            <span>تسجيل الخروج</span>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <!-- القائمة الجانبية للخدمات الإضافية -->
+    <div class="services-sidebar" id="servicesSidebar">
+      <div class="services-header">
+        <h3 class="services-title">خدمات إضافية متقدمة</h3>
+        <button class="close-btn" id="closeServicesBtn"><i class="fas fa-times"></i></button>
+      </div>
+      <div class="services-grid" id="servicesGrid"></div>
+    </div>
+
+    <!-- لوحة الإشعارات -->
+    <div class="notifications-panel" id="notifications-panel">
+      <div class="notifications-header">
+        <h4 class="notifications-title">الإشعارات</h4>
+        <button class="close-btn" onclick="document.getElementById('notifications-panel').classList.remove('show')"><i class="fas fa-times"></i></button>
+      </div>
+      <div id="notifications-list"></div>
+    </div>
+
+    <!-- لوحة الرسائل -->
+    <div class="notifications-panel" id="messages-panel" style="left: 80px;">
+      <div class="notifications-header">
+        <h4 class="notifications-title">الرسائل</h4>
+        <button class="close-btn" onclick="document.getElementById('messages-panel').classList.remove('show')"><i class="fas fa-times"></i></button>
+      </div>
+      <div id="messages-list"></div>
+    </div>
+
+    <!-- النوافذ المنبثقة -->
+    <div class="modal-overlay" id="modal-overlay">
+      <div class="modal-container" id="modal-container"></div>
+    </div>
+
+    <!-- المحتوى الرئيسي -->
+    <main class="main-content" id="main-content"></main>
+  </div>
+
+  <!-- مكتبة Three.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <script>
+    // ===========================
+    // تهيئة المشهد ثلاثي الأبعاد
+    // ===========================
+    function init3D() {
+      const container = document.getElementById('canvas-container');
+      if (!container) return;
+      
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0xffffff);
+
+      const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+      camera.position.z = 30;
+      camera.position.y = 5;
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(window.devicePixelRatio);
+      renderer.setClearColor(0xffffff, 0);
+      container.appendChild(renderer.domElement);
+
+      const ambientLight = new THREE.AmbientLight(0x404040);
+      scene.add(ambientLight);
+
+      const directionalLight = new THREE.DirectionalLight(0xffffff, 1);
+      directionalLight.position.set(1, 2, 3);
+      scene.add(directionalLight);
+
+      // جزيئات متحركة
+      const particlesGeometry = new THREE.BufferGeometry();
+      const particlesCount = 2000;
+      const posArray = new Float32Array(particlesCount * 3);
+      const colorArray = new Float32Array(particlesCount * 3);
+      
+      for(let i = 0; i < particlesCount * 3; i += 3) {
+        posArray[i] = (Math.random() - 0.5) * 100;
+        posArray[i+1] = (Math.random() - 0.5) * 100;
+        posArray[i+2] = (Math.random() - 0.5) * 100;
+        
+        const color = new THREE.Color();
+        if (Math.random() > 0.5) {
+          color.setHSL(0.08, 0.9, 0.5);
+        } else {
+          color.setHSL(0.4, 0.8, 0.5);
+        }
+        
+        colorArray[i] = color.r;
+        colorArray[i+1] = color.g;
+        colorArray[i+2] = color.b;
+      }
+      
+      particlesGeometry.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+      particlesGeometry.setAttribute('color', new THREE.BufferAttribute(colorArray, 3));
+      
+      const particlesMaterial = new THREE.PointsMaterial({
+        size: 0.1,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.6,
+        blending: THREE.AdditiveBlending
+      });
+      
+      const particlesMesh = new THREE.Points(particlesGeometry, particlesMaterial);
+      scene.add(particlesMesh);
+
+      // أشكال هندسية
+      const meshes = [];
+      for (let i = 0; i < 20; i++) {
+        const geometry = new THREE.IcosahedronGeometry(0.5 + Math.random() * 1, 1);
+        const material = new THREE.MeshStandardMaterial({
+          color: Math.random() > 0.5 ? 0xf97316 : 0x10b981,
+          emissive: 0x222222,
+          wireframe: true,
+          transparent: true,
+          opacity: 0.2
+        });
+        const mesh = new THREE.Mesh(geometry, material);
+        mesh.position.x = (Math.random() - 0.5) * 40;
+        mesh.position.y = (Math.random() - 0.5) * 40;
+        mesh.position.z = (Math.random() - 0.5) * 40;
+        scene.add(mesh);
+        meshes.push(mesh);
+      }
+
+      let time = 0;
+      
+      function animate() {
+        requestAnimationFrame(animate);
+        
+        time += 0.001;
+        
+        particlesMesh.rotation.y += 0.0001;
+        
+        meshes.forEach((mesh) => {
+          mesh.rotation.x += 0.002;
+          mesh.rotation.y += 0.003;
+        });
+        
+        camera.position.x = Math.sin(time * 0.2) * 5;
+        camera.position.y = 5 + Math.sin(time * 0.3) * 2;
+        camera.lookAt(0, 0, 0);
+        
+        renderer.render(scene, camera);
+      }
+      
+      animate();
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+    }
+
+    // ===========================
+    // البيانات الأساسية
+    // ===========================
+    const currentUser = {
+      name: 'زياد جبران',
+      role: 'مدير النظام',
+      branch: 'الفرع الرئيسي',
+      avatar: 'ZJ'
+    };
+
+    const menuItems = [
+      { id: 'dashboard', name: 'الرئيسية', icon: 'fa-chart-pie' },
+      { id: 'pos', name: 'نقطة البيع', icon: 'fa-cash-register' },
+      { id: 'inventory', name: 'المخزون', icon: 'fa-boxes' },
+      { id: 'products', name: 'المنتجات', icon: 'fa-cube' },
+      { id: 'sales', name: 'المبيعات', icon: 'fa-chart-line' }
+    ];
+
+    const extraServices = [
+      { id: 'purchases', name: 'المشتريات', icon: 'fa-truck', desc: 'إدارة طلبات الشراء والموردين' },
+      { id: 'customers', name: 'العملاء', icon: 'fa-users', desc: 'إدارة العملاء ونقاط الولاء' },
+      { id: 'reports', name: 'التقارير', icon: 'fa-file-alt', desc: 'تقارير متقدمة وتحليلات' },
+      { id: 'employees', name: 'الموظفين', icon: 'fa-user-tie', desc: 'إدارة الموظفين والحضور' },
+      { id: 'attendance', name: 'الحضور', icon: 'fa-clock', desc: 'تسجيل وقت الحضور والانصراف' },
+      { id: 'salaries', name: 'الرواتب', icon: 'fa-money-bill', desc: 'إدارة الرواتب والعمولات' },
+      { id: 'branches', name: 'الفروع', icon: 'fa-store', desc: 'إدارة الفروع والمخازن' },
+      { id: 'shifts', name: 'المناوبات', icon: 'fa-calendar-alt', desc: 'تنظيم المناوبات' },
+      { id: 'expenses', name: 'المصروفات', icon: 'fa-wallet', desc: 'تسجيل المصروفات' },
+      { id: 'profit', name: 'الأرباح', icon: 'fa-chart-line', desc: 'تحليل الأرباح والخسائر' }
+    ];
+
+    const notifications = [
+      { id: 1, text: 'عليك 5 فواتير جديدة', time: 'منذ 5 دقائق', icon: 'fa-file-invoice' },
+      { id: 2, text: 'مخزون منخفض: عطر شانيل', time: 'منذ 15 دقيقة', icon: 'fa-exclamation-triangle' },
+      { id: 3, text: 'تم إضافة عميل جديد', time: 'منذ ساعة', icon: 'fa-user-plus' },
+      { id: 4, text: 'فاتورة INV-001 تم دفعها', time: 'منذ ساعتين', icon: 'fa-check-circle' },
+      { id: 5, text: 'طلب شراء جديد قيد المراجعة', time: 'منذ 3 ساعات', icon: 'fa-truck' }
+    ];
+
+    const messages = [
+      { id: 1, from: 'أحمد نفاتي', text: 'تم تأكيد طلب الشراء', time: 'منذ 10 دقائق', unread: true },
+      { id: 2, from: 'نظام المخزون', text: 'تنبيه: مخزون منخفض', time: 'منذ 20 دقيقة', unread: true },
+      { id: 3, from: 'علي الكابو', text: 'بخصوص فاتورة اليوم', time: 'منذ ساعة', unread: false }
+    ];
+
+    const products = [
+      { id: 1, name: 'عطر شانيل No.5', price: 350, stock: 45, category: 'عطور', sales: 128 },
+      { id: 2, name: 'عطر ديور سافاج', price: 420, stock: 32, category: 'عطور', sales: 95 },
+      { id: 3, name: 'عطر كريد أيفنتوس', price: 850, stock: 12, category: 'عطور', sales: 67 },
+      { id: 4, name: 'دهن العود الملكي', price: 1200, stock: 8, category: 'دهن عود', sales: 34 },
+      { id: 5, name: 'بخور العود', price: 150, stock: 120, category: 'بخور', sales: 210 }
+    ];
+
+    const sales = [
+      { id: 'INV-001', customer: 'أحمد نفاتي', date: '2026-03-03', total: 1250, payment: 'كاش', status: 'paid' },
+      { id: 'INV-002', customer: 'أمير الدهماني', date: '2026-03-03', total: 840, payment: 'بطاقة', status: 'paid' },
+      { id: 'INV-003', customer: 'علي الكابو', date: '2026-03-02', total: 2150, payment: 'حوالة', status: 'pending' }
+    ];
+
+    // ===========================
+    // دوال النوافذ المنبثقة
+    // ===========================
+    window.showModal = function(type) {
+      const overlay = document.getElementById('modal-overlay');
+      const container = document.getElementById('modal-container');
+      
+      let title = '';
+      let content = '';
+
+      switch(type) {
+        case 'addProduct':
+          title = 'إضافة منتج جديد';
+          content = `
+            <div class="modal-body">
+              <div class="form-group">
+                <label class="form-label">اسم المنتج</label>
+                <input type="text" class="form-input" placeholder="مثال: عطر شانيل">
+              </div>
+              <div class="form-group">
+                <label class="form-label">السعر</label>
+                <input type="number" class="form-input" placeholder="0.00">
+              </div>
+              <div class="form-group">
+                <label class="form-label">التصنيف</label>
+                <select class="form-select">
+                  <option>عطور</option>
+                  <option>بخور</option>
+                  <option>دهن عود</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">الكمية</label>
+                <input type="number" class="form-input" value="0">
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button class="btn-secondary" onclick="closeModal()">إلغاء</button>
+              <button class="btn-primary" onclick="saveProduct()">حفظ المنتج</button>
+            </div>
+          `;
+          break;
+
+        case 'addCustomer':
+          title = 'إضافة عميل جديد';
+          content = `
+            <div class="modal-body">
+              <div class="form-group">
+                <label class="form-label">اسم العميل</label>
+                <input type="text" class="form-input" placeholder="الاسم الكامل">
+              </div>
+              <div class="form-group">
+                <label class="form-label">رقم الهاتف</label>
+                <input type="tel" class="form-input" placeholder="0912345678">
+              </div>
+              <div class="form-group">
+                <label class="form-label">البريد الإلكتروني</label>
+                <input type="email" class="form-input" placeholder="customer@email.com">
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button class="btn-secondary" onclick="closeModal()">إلغاء</button>
+              <button class="btn-primary" onclick="saveCustomer()">إضافة عميل</button>
+            </div>
+          `;
+          break;
+
+        case 'inventoryCount':
+          title = 'جرد المخزون';
+          content = `
+            <div class="modal-body">
+              <div style="background: var(--bg-secondary); padding: 16px; border-radius: var(--radius-md);">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                  <span>إجمالي المنتجات:</span>
+                  <span style="font-weight: 700;">${products.length}</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                  <span>منتجات منخفضة:</span>
+                  <span style="color: var(--warning); font-weight: 700;">${products.filter(p => p.stock < 10).length}</span>
+                </div>
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button class="btn-secondary" onclick="closeModal()">إلغاء</button>
+              <button class="btn-primary" onclick="startInventory()">بدء الجرد</button>
+            </div>
+          `;
+          break;
+
+        case 'purchaseOrder':
+          title = 'طلب شراء جديد';
+          content = `
+            <div class="modal-body">
+              <div class="form-group">
+                <label class="form-label">اختر المورد</label>
+                <select class="form-select">
+                  <option>شركة العطور العالمية</option>
+                  <option>العود الملكي</option>
+                  <option>ديانا للعطور</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">المنتجات</label>
+                <textarea class="form-input" rows="3" placeholder="أدخل المنتجات المطلوبة"></textarea>
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button class="btn-secondary" onclick="closeModal()">إلغاء</button>
+              <button class="btn-primary" onclick="sendPurchaseOrder()">إرسال الطلب</button>
+            </div>
+          `;
+          break;
+
+        case 'profile':
+          title = 'الملف الشخصي';
+          content = `
+            <div class="modal-body">
+              <div style="text-align: center; margin-bottom: 24px;">
+                <div style="width: 80px; height: 80px; border-radius: 50%; background: var(--accent-gradient); display: flex; align-items: center; justify-content: center; margin: 0 auto; font-size: 32px; color: white;">ZJ</div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">الاسم</label>
+                <input type="text" class="form-input" value="زياد جبران">
+              </div>
+              <div class="form-group">
+                <label class="form-label">الوظيفة</label>
+                <input type="text" class="form-input" value="مدير النظام">
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button class="btn-secondary" onclick="closeModal()">إلغاء</button>
+              <button class="btn-primary" onclick="updateProfile()">حفظ</button>
+            </div>
+          `;
+          break;
+
+        case 'forgotPassword':
+          title = 'استعادة كلمة المرور';
+          content = `
+            <div class="modal-body">
+              <p style="margin-bottom: 16px;">أدخل بريدك الإلكتروني لاستعادة كلمة المرور</p>
+              <div class="form-group">
+                <input type="email" class="form-input" placeholder="البريد الإلكتروني">
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button class="btn-secondary" onclick="closeModal()">إلغاء</button>
+              <button class="btn-primary" onclick="sendResetLink()">إرسال</button>
+            </div>
+          `;
+          break;
+      }
+
+      container.innerHTML = `
+        <div class="modal-header">
+          <h3 class="modal-title">${title}</h3>
+          <button class="modal-close" onclick="closeModal()"><i class="fas fa-times"></i></button>
+        </div>
+        ${content}
+      `;
+
+      overlay.classList.add('show');
+    };
+
+    window.closeModal = function() {
+      document.getElementById('modal-overlay').classList.remove('show');
+    };
+
+    window.saveProduct = function() {
+      showNotification('تمت إضافة المنتج بنجاح', 'success');
+      closeModal();
+    };
+
+    window.saveCustomer = function() {
+      showNotification('تمت إضافة العميل بنجاح', 'success');
+      closeModal();
+    };
+
+    window.startInventory = function() {
+      showNotification('تم بدء جرد المخزون', 'info');
+      closeModal();
+    };
+
+    window.sendPurchaseOrder = function() {
+      showNotification('تم إرسال طلب الشراء', 'success');
+      closeModal();
+    };
+
+    window.updateProfile = function() {
+      showNotification('تم تحديث الملف الشخصي', 'success');
+      closeModal();
+    };
+
+    window.sendResetLink = function() {
+      showNotification('تم إرسال رابط الاستعادة', 'info');
+      closeModal();
+    };
+
+    // ===========================
+    // دوال الإشعارات
+    // ===========================
+    window.showNotification = function(message, type = 'info') {
+      const notification = document.createElement('div');
+      notification.style.cssText = `
+        position: fixed;
+        top: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: white;
+        padding: 16px 24px;
+        border-radius: 50px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        border-right: 4px solid ${type === 'success' ? '#10b981' : type === 'warning' ? '#f59e0b' : '#3b82f6'};
+        z-index: 10000;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-weight: 500;
+        animation: slideDown 0.3s ease;
+        max-width: 90%;
+        text-align: right;
+      `;
+      
+      const icon = type === 'success' ? '✅' : type === 'warning' ? '⚠️' : 'ℹ️';
+      notification.innerHTML = `${icon} ${message}`;
+      
+      document.body.appendChild(notification);
+      
+      setTimeout(() => {
+        notification.remove();
+      }, 3000);
+    };
+
+    // ===========================
+    // دوال عرض المحتوى
+    // ===========================
+    function renderNavMenu() {
+      const navMenu = document.getElementById('nav-menu');
+      if (!navMenu) return;
+      navMenu.innerHTML = '';
+      
+      menuItems.forEach(item => {
+        const menuItem = document.createElement('div');
+        menuItem.className = 'nav-menu-item';
+        menuItem.dataset.view = item.id;
+        menuItem.innerHTML = `<i class="fas ${item.icon}" style="margin-left: 6px;"></i> ${item.name}`;
+        menuItem.addEventListener('click', () => navigateTo(item.id));
+        navMenu.appendChild(menuItem);
+      });
+    }
+
+    function renderServicesGrid() {
+      const servicesGrid = document.getElementById('servicesGrid');
+      if (!servicesGrid) return;
+      servicesGrid.innerHTML = '';
+      
+      extraServices.forEach(service => {
+        const card = document.createElement('div');
+        card.className = 'service-card';
+        card.innerHTML = `
+          <div class="service-icon"><i class="fas ${service.icon}"></i></div>
+          <div class="service-name">${service.name}</div>
+          <div class="service-desc">${service.desc}</div>
+        `;
+        card.addEventListener('click', () => {
+          navigateTo(service.id);
+          document.getElementById('servicesSidebar').classList.remove('open');
+        });
+        servicesGrid.appendChild(card);
+      });
+    }
+
+    function renderNotifications() {
+      const list = document.getElementById('notifications-list');
+      if (!list) return;
+      list.innerHTML = '';
+      
+      notifications.forEach(n => {
+        const item = document.createElement('div');
+        item.className = 'notification-item';
+        item.innerHTML = `
+          <div class="notification-icon"><i class="fas ${n.icon}"></i></div>
+          <div class="notification-content">
+            <div class="notification-text">${n.text}</div>
+            <div class="notification-time">${n.time}</div>
+          </div>
+        `;
+        list.appendChild(item);
+      });
+    }
+
+    function renderMessages() {
+      const list = document.getElementById('messages-list');
+      if (!list) return;
+      list.innerHTML = '';
+      
+      messages.forEach(m => {
+        const item = document.createElement('div');
+        item.className = 'notification-item';
+        item.innerHTML = `
+          <div class="notification-icon"><i class="fas fa-user-circle"></i></div>
+          <div class="notification-content">
+            <div class="notification-text" style="font-weight: ${m.unread ? '700' : '400'};">${m.from}</div>
+            <div style="font-size: 12px; color: var(--text-muted);">${m.text}</div>
+            <div class="notification-time">${m.time}</div>
+          </div>
+          ${m.unread ? '<span class="badge" style="position: static;">جديد</span>' : ''}
+        `;
+        list.appendChild(item);
+      });
+    }
+
+    function navigateTo(view) {
+      document.querySelectorAll('.nav-menu-item').forEach(item => {
+        item.classList.remove('active');
+      });
+      const activeItem = document.querySelector(`[data-view="${view}"]`);
+      if (activeItem) activeItem.classList.add('active');
+
+      renderContent(view);
+    }
+
+    function renderContent(view) {
+      const content = document.getElementById('main-content');
+      if (!content) return;
+      
+      switch(view) {
+        case 'dashboard':
+          renderDashboard(content);
+          break;
+        case 'pos':
+          renderPOS(content);
+          break;
+        case 'inventory':
+          renderInventory(content);
+          break;
+        case 'products':
+          renderProducts(content);
+          break;
+        case 'sales':
+          renderSales(content);
+          break;
+        default:
+          renderGenericPage(content, view);
+      }
+    }
+
+    function renderDashboard(container) {
+      const totalSales = sales.reduce((sum, s) => sum + s.total, 0);
+      const lowStock = products.filter(p => p.stock < 10).length;
+
+      container.innerHTML = `
+        <div style="margin-bottom: 24px;">
+          <h1 style="font-size: clamp(24px, 5vw, 28px); margin-bottom: 8px;">مرحباً ${currentUser.name} 👋</h1>
+          <p style="color: var(--text-muted);">${new Date().toLocaleDateString('ar-EG', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-value">${totalSales.toLocaleString()} د.ل</div>
+            <div class="stat-label">إجمالي المبيعات</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value">${sales.length}</div>
+            <div class="stat-label">فواتير اليوم</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value">${products.length}</div>
+            <div class="stat-label">عدد المنتجات</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" style="color: var(--warning);">${lowStock}</div>
+            <div class="stat-label">منتجات منخفضة</div>
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px;">
+          <div class="table-container">
+            <h3 style="margin-bottom: 16px;">إجراءات سريعة</h3>
+            <div style="display: flex; flex-direction: column; gap: 12px;">
+              <button class="btn-primary" style="width: 100%; padding: 16px;" onclick="showModal('addProduct')">
+                <i class="fas fa-plus-circle" style="margin-left: 12px;"></i>
+                إضافة منتج جديد
+              </button>
+              <button class="btn-secondary" style="width: 100%; padding: 16px;" onclick="showModal('addCustomer')">
+                <i class="fas fa-user-plus" style="margin-left: 12px;"></i>
+                إضافة عميل جديد
+              </button>
+              <button class="btn-secondary" style="width: 100%; padding: 16px;" onclick="showModal('inventoryCount')">
+                <i class="fas fa-clipboard-list" style="margin-left: 12px;"></i>
+                جرد المخزون
+              </button>
+              <button class="btn-secondary" style="width: 100%; padding: 16px;" onclick="showModal('purchaseOrder')">
+                <i class="fas fa-truck" style="margin-left: 12px;"></i>
+                طلب شراء جديد
+              </button>
+            </div>
+          </div>
+
+          <div class="table-container">
+            <h3 style="margin-bottom: 16px;">آخر الإشعارات</h3>
+            <div style="display: flex; flex-direction: column; gap: 12px;">
+              ${notifications.slice(0, 3).map(n => `
+                <div style="display: flex; align-items: center; gap: 12px; padding: 12px; border-bottom: 1px solid var(--border-color);">
+                  <div style="width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, rgba(249,115,22,0.1), rgba(16,185,129,0.1)); display: flex; align-items: center; justify-content: center;">
+                    <i class="fas ${n.icon}" style="color: var(--accent-orange);"></i>
+                  </div>
+                  <div style="flex: 1;">
+                    <div style="font-weight: 600;">${n.text}</div>
+                    <div style="font-size: 11px; color: var(--text-muted);">${n.time}</div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+
+        <div class="table-container" style="margin-top: 24px;">
+          <h3 style="margin-bottom: 16px;">آخر المبيعات</h3>
+          <div style="overflow-x: auto;">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>رقم الفاتورة</th>
+                  <th>العميل</th>
+                  <th>التاريخ</th>
+                  <th>المبلغ</th>
+                  <th>طريقة الدفع</th>
+                  <th>الحالة</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${sales.map(s => `
+                  <tr>
+                    <td><strong>${s.id}</strong></td>
+                    <td>${s.customer}</td>
+                    <td>${s.date}</td>
+                    <td>${s.total.toLocaleString()} د.ل</td>
+                    <td>${s.payment}</td>
+                    <td><span class="badge" style="background: ${s.status === 'paid' ? 'var(--success)' : 'var(--warning)'};">${s.status === 'paid' ? 'مدفوع' : 'معلق'}</span></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPOS(container) {
+      container.innerHTML = `
+        <div style="margin-bottom: 24px;">
+          <h2 style="font-size: 24px;">نقطة البيع</h2>
+          <p style="color: var(--text-muted);">${new Date().toLocaleString('ar-EG')}</p>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 24px;">
+          <div class="table-container">
+            <h3 style="margin-bottom: 16px;">المنتجات</h3>
+            <div class="products-grid">
+              ${products.map(p => `
+                <div class="product-card" style="cursor: pointer;" onclick="addToCart(${p.id})">
+                  <div class="product-header">
+                    <div class="product-icon"><i class="fas fa-cube"></i></div>
+                    <div>
+                      <div style="font-weight: 700;">${p.name}</div>
+                    </div>
+                  </div>
+                  <div class="product-body">
+                    <div class="product-row">
+                      <span>السعر:</span>
+                      <span style="font-weight: 700; color: var(--accent-orange);">${p.price} د.ل</span>
+                    </div>
+                    <div class="product-row">
+                      <span>المخزون:</span>
+                      <span class="badge" style="background: ${p.stock < 10 ? 'var(--danger)' : 'var(--success)'};">${p.stock}</span>
+                    </div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="table-container">
+            <h3 style="margin-bottom: 16px;">عربة الشراء</h3>
+            <div id="cartItems" style="max-height: 400px; overflow-y: auto; margin-bottom: 16px;">
+              <div style="text-align: center; color: var(--text-muted); padding: 40px;">
+                <i class="fas fa-shopping-cart" style="font-size: 48px; margin-bottom: 16px; opacity: 0.3;"></i>
+                <p>العربة فاضية</p>
+              </div>
+            </div>
+
+            <div style="border-top: 2px solid var(--border-color); padding-top: 16px;">
+              <div style="display: flex; justify-content: space-between; font-size: 20px; font-weight: 700; margin-bottom: 16px;">
+                <span>الإجمالي:</span>
+                <span id="cartTotal">0 د.ل</span>
+              </div>
+
+              <div style="margin-bottom: 16px;">
+                <select class="form-select" id="paymentMethod">
+                  <option value="cash">كاش</option>
+                  <option value="card">بطاقة</option>
+                  <option value="check">شيك</option>
+                  <option value="transfer">حوالة</option>
+                  <option value="points">نقاط الولاء</option>
+                </select>
+              </div>
+
+              <div style="display: flex; gap: 12px;">
+                <button class="btn-primary" style="flex: 1;" onclick="checkout()">إتمام البيع</button>
+                <button class="btn-secondary" onclick="clearCart()">تفريغ</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderInventory(container) {
+      const lowStock = products.filter(p => p.stock < 10);
+      
+      container.innerHTML = `
+        <div style="margin-bottom: 24px;">
+          <h2 style="font-size: 24px;">إدارة المخزون</h2>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-value">${products.reduce((s, p) => s + p.stock, 0)}</div>
+            <div class="stat-label">إجمالي الوحدات</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" style="color: var(--warning);">${lowStock.length}</div>
+            <div class="stat-label">مخزون منخفض</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value">${products.reduce((s, p) => s + (p.price * p.stock), 0).toLocaleString()} د.ل</div>
+            <div class="stat-label">قيمة المخزون</div>
+          </div>
+        </div>
+
+        <div class="table-container">
+          <h3 style="margin-bottom: 16px;">منتجات منخفضة</h3>
+          <div style="overflow-x: auto;">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>المنتج</th>
+                  <th>السعر</th>
+                  <th>المخزون</th>
+                  <th>الحد الأدنى</th>
+                  <th>الإجراءات</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${lowStock.map(p => `
+                  <tr>
+                    <td>${p.name}</td>
+                    <td>${p.price} د.ل</td>
+                    <td><span class="badge" style="background: var(--danger);">${p.stock}</span></td>
+                    <td>10</td>
+                    <td><button class="btn-primary" onclick="showModal('purchaseOrder')">طلب شراء</button></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderProducts(container) {
+      container.innerHTML = `
+        <div style="margin-bottom: 24px;">
+          <h2 style="font-size: 24px;">المنتجات</h2>
+          <button class="btn-primary" onclick="showModal('addProduct')" style="margin-top: 12px;">
+            <i class="fas fa-plus"></i> إضافة منتج
+          </button>
+        </div>
+
+        <div class="products-grid">
+          ${products.map(p => `
+            <div class="product-card">
+              <div class="product-header">
+                <div class="product-icon"><i class="fas fa-cube"></i></div>
+                <div>
+                  <div style="font-weight: 700;">${p.name}</div>
+                  <div style="font-size: 12px; color: var(--text-muted);">${p.category}</div>
+                </div>
+              </div>
+              <div class="product-body">
+                <div class="product-row">
+                  <span>السعر:</span>
+                  <span style="font-weight: 700;">${p.price} د.ل</span>
+                </div>
+                <div class="product-row">
+                  <span>المخزون:</span>
+                  <span class="badge" style="background: ${p.stock < 10 ? 'var(--danger)' : 'var(--success)'};">${p.stock}</span>
+                </div>
+                <div class="product-row">
+                  <span>المبيعات:</span>
+                  <span>${p.sales}</span>
+                </div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function renderSales(container) {
+      container.innerHTML = `
+        <div style="margin-bottom: 24px;">
+          <h2 style="font-size: 24px;">المبيعات</h2>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-value">${sales.reduce((s, sa) => s + sa.total, 0).toLocaleString()} د.ل</div>
+            <div class="stat-label">إجمالي المبيعات</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value">${sales.length}</div>
+            <div class="stat-label">عدد الفواتير</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value">${(sales.reduce((s, sa) => s + sa.total, 0) / sales.length).toFixed(0)} د.ل</div>
+            <div class="stat-label">متوسط الفاتورة</div>
+          </div>
+        </div>
+
+        <div class="table-container">
+          <h3 style="margin-bottom: 16px;">قائمة المبيعات</h3>
+          <div style="overflow-x: auto;">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>رقم الفاتورة</th>
+                  <th>العميل</th>
+                  <th>التاريخ</th>
+                  <th>المبلغ</th>
+                  <th>طريقة الدفع</th>
+                  <th>الحالة</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${sales.map(s => `
+                  <tr>
+                    <td><strong>${s.id}</strong></td>
+                    <td>${s.customer}</td>
+                    <td>${s.date}</td>
+                    <td>${s.total.toLocaleString()} د.ل</td>
+                    <td>${s.payment}</td>
+                    <td><span class="badge" style="background: ${s.status === 'paid' ? 'var(--success)' : 'var(--warning)'};">${s.status === 'paid' ? 'مدفوع' : 'معلق'}</span></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderGenericPage(container, view) {
+      const service = extraServices.find(s => s.id === view);
+      container.innerHTML = `
+        <div style="text-align: center; padding: 60px 20px;">
+          <div style="font-size: 64px; margin-bottom: 20px; background: var(--accent-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+            <i class="fas ${service?.icon || 'fa-cog'}"></i>
+          </div>
+          <h2 style="font-size: 28px; margin-bottom: 16px;">${service?.name || view}</h2>
+          <p style="color: var(--text-muted); max-width: 500px; margin: 0 auto 30px;">
+            ${service?.desc || 'هذه الصفحة قيد التطوير وستكون متاحة قريباً'}
+          </p>
+          <button class="btn-primary" onclick="showNotification('جاري تجهيز الصفحة', 'info')">
+            <i class="fas fa-sync"></i> تحديث
+          </button>
+        </div>
+      `;
+    }
+
+    // ===========================
+    // دوال سلة التسوق
+    // ===========================
+    let cart = [];
+
+    window.addToCart = function(productId) {
+      const product = products.find(p => p.id === productId);
+      if (!product) return;
+
+      const existing = cart.find(item => item.id === productId);
+      if (existing) {
+        existing.quantity++;
+      } else {
+        cart.push({ ...product, quantity: 1 });
+      }
+
+      updateCartDisplay();
+      showNotification('تمت إضافة المنتج للعربة', 'success');
+    };
+
+    window.removeFromCart = function(index) {
+      cart.splice(index, 1);
+      updateCartDisplay();
+      showNotification('تم حذف المنتج من العربة', 'warning');
+    };
+
+    function updateCartDisplay() {
+      const cartContainer = document.getElementById('cartItems');
+      const cartTotal = document.getElementById('cartTotal');
+      
+      if (!cartContainer) return;
+
+      if (cart.length === 0) {
+        cartContainer.innerHTML = '<div style="text-align: center; color: var(--text-muted); padding: 40px;"><i class="fas fa-shopping-cart" style="font-size: 48px; margin-bottom: 16px; opacity: 0.3;"></i><p>العربة فاضية</p></div>';
+        if (cartTotal) cartTotal.textContent = '0 د.ل';
+        return;
+      }
+
+      let total = 0;
+      let html = '';
+
+      cart.forEach((item, index) => {
+        const itemTotal = item.price * item.quantity;
+        total += itemTotal;
+
+        html += `
+          <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px; border-bottom: 1px solid var(--border-color);">
+            <div>
+              <div style="font-weight: 600;">${item.name}</div>
+              <div style="color: var(--text-muted); font-size: 12px;">${item.price} د.ل × ${item.quantity}</div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 12px;">
+              <span style="font-weight: 700;">${itemTotal} د.ل</span>
+              <button class="btn-secondary" style="padding: 4px 8px;" onclick="removeFromCart(${index})">
+                <i class="fas fa-times"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      });
+
+      cartContainer.innerHTML = html;
+      if (cartTotal) cartTotal.textContent = total.toLocaleString() + ' د.ل';
+    }
+
+    window.clearCart = function() {
+      cart = [];
+      updateCartDisplay();
+      showNotification('تم تفريغ العربة', 'warning');
+    };
+
+    window.checkout = function() {
+      if (cart.length === 0) {
+        showNotification('العربة فاضية! ضيف منتجات أول', 'warning');
+        return;
+      }
+
+      const paymentMethod = document.getElementById('paymentMethod');
+      const method = paymentMethod.options[paymentMethod.selectedIndex].text;
+      const total = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+      
+      showNotification(`تمام! تمت عملية البيع بقيمة ${total} د.ل عن طريق ${method}`, 'success');
+      cart = [];
+      updateCartDisplay();
+    };
+
+    window.logout = function() {
+      document.getElementById('app-main').style.display = 'none';
+      document.getElementById('login-screen').style.display = 'flex';
+      showNotification('تم تسجيل الخروج بنجاح', 'info');
+    };
+
+    // ===========================
+    // أحداث الواجهة
+    // ===========================
+    document.getElementById('login-btn')?.addEventListener('click', () => {
+      document.getElementById('login-screen').style.display = 'none';
+      document.getElementById('app-main').style.display = 'block';
+      init3D();
+      renderNavMenu();
+      renderServicesGrid();
+      renderNotifications();
+      renderMessages();
+      navigateTo('dashboard');
+    });
+
+    document.getElementById('demo-btn')?.addEventListener('click', (e) => {
+      e.preventDefault();
+      document.getElementById('login-screen').style.display = 'none';
+      document.getElementById('app-main').style.display = 'block';
+      init3D();
+      renderNavMenu();
+      renderServicesGrid();
+      renderNotifications();
+      renderMessages();
+      navigateTo('dashboard');
+      showNotification('مرحباً بك في النسخة التجريبية', 'info');
+    });
+
+    document.getElementById('forgot-password')?.addEventListener('click', (e) => {
+      e.preventDefault();
+      showModal('forgotPassword');
+    });
+
+    document.getElementById('moreServicesBtn')?.addEventListener('click', () => {
+      document.getElementById('servicesSidebar').classList.add('open');
+    });
+
+    document.getElementById('closeServicesBtn')?.addEventListener('click', () => {
+      document.getElementById('servicesSidebar').classList.remove('open');
+    });
+
+    document.getElementById('notificationsBtn')?.addEventListener('click', () => {
+      const panel = document.getElementById('notifications-panel');
+      panel.classList.toggle('show');
+      document.getElementById('messages-panel').classList.remove('show');
+    });
+
+    document.getElementById('messagesBtn')?.addEventListener('click', () => {
+      const panel = document.getElementById('messages-panel');
+      panel.classList.toggle('show');
+      document.getElementById('notifications-panel').classList.remove('show');
+    });
+
+    document.getElementById('user-menu')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      document.getElementById('user-dropdown').classList.toggle('show');
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.user-menu')) {
+        document.getElementById('user-dropdown')?.classList.remove('show');
+      }
+      if (!e.target.closest('#notificationsBtn') && !e.target.closest('#notifications-panel')) {
+        document.getElementById('notifications-panel')?.classList.remove('show');
+      }
+      if (!e.target.closest('#messagesBtn') && !e.target.closest('#messages-panel')) {
+        document.getElementById('messages-panel')?.classList.remove('show');
+      }
+    });
+  </script>
+</body>
+</html>
